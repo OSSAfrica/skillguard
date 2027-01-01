@@ -49,6 +49,8 @@ type Finding struct {
 	Description string        `json:"description"`
 	Deduction   int           `json:"deduction"`
 	Location    string        `json:"location,omitempty"`
+	Line        int           `json:"line,omitempty"`
+	Column      int           `json:"column,omitempty"`
 	Pattern     string        `json:"pattern,omitempty"`
 	ScoreCat    ScoreCategory `json:"score_category,omitempty"`
 }
@@ -60,31 +62,44 @@ type CategoryScore struct {
 	Breakdown []Finding     `json:"breakdown,omitempty"`
 }
 
+// SourcePosition uses one-based lines and Unicode code-point columns. Tabs count
+// as one column. Zero values mean that no exact source position is available.
+type SourcePosition struct {
+	Line   int
+	Column int
+}
+
 type SkillMetadata struct {
-	Name            string   `json:"name"`
-	Description     string   `json:"description"`
-	Location        string   `json:"location"`
-	AllowedTools    []string `json:"allowed_tools,omitempty"`
-	Source          string   `json:"source,omitempty"`
-	Triggers        []string `json:"triggers,omitempty"`
-	ReferencedFiles []string `json:"referenced_files,omitempty"`
+	BodyStart       SourcePosition            `json:"-"`
+	ToolPositions   map[string]SourcePosition `json:"-"`
+	Name            string                    `json:"name"`
+	Description     string                    `json:"description"`
+	Location        string                    `json:"location"`
+	AllowedTools    []string                  `json:"allowed_tools,omitempty"`
+	Source          string                    `json:"source,omitempty"`
+	Triggers        []string                  `json:"triggers,omitempty"`
+	ReferencedFiles []string                  `json:"referenced_files,omitempty"`
 }
 
 type AnalysisResult struct {
-	SkillName      string                 `json:"skill_name"`
-	FilePath       string                 `json:"file_path"`
-	OverallScore   int                    `json:"overall_score"`
-	Passed         bool                   `json:"passed"`
-	IsReference    bool                   `json:"is_reference"`
-	CriticalCount  int                    `json:"critical_count"`
-	Findings       []Finding              `json:"findings"`
-	Metadata       SkillMetadata          `json:"metadata"`
-	CategoryScores []CategoryScore        `json:"category_scores"`
-	Extraction     *Extraction            `json:"extraction,omitempty"`
-	Verification   *ReferenceVerification `json:"verification,omitempty"`
+	Vulnerabilities *VulnerabilityReport   `json:"vulnerabilities,omitempty"`
+	SkillName       string                 `json:"skill_name"`
+	FilePath        string                 `json:"file_path"`
+	OverallScore    int                    `json:"overall_score"`
+	Passed          bool                   `json:"passed"`
+	IsReference     bool                   `json:"is_reference"`
+	CriticalCount   int                    `json:"critical_count"`
+	Findings        []Finding              `json:"findings"`
+	Metadata        SkillMetadata          `json:"metadata"`
+	CategoryScores  []CategoryScore        `json:"category_scores"`
+	Extraction      *Extraction            `json:"extraction,omitempty"`
+	Verification    *ReferenceVerification `json:"verification,omitempty"`
 }
 
 type ScanReport struct {
+	// Version is the SkillGuard release that produced the report. Detectors
+	// change between releases, so reports are only comparable within one.
+	Version      string           `json:"skillguard_version"`
 	ScanTime     time.Time        `json:"scan_time"`
 	TotalSkills  int              `json:"total_skills"`
 	Passed       int              `json:"passed"`
