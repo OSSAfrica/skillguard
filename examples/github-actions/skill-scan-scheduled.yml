@@ -14,7 +14,7 @@ jobs:
 
       - name: Scan AI Skills
         id: skillguard
-        uses: ossafrica/skillguard@v1
+        uses: ossafrica/skillguard@a610c433170bafeed544902fc3853caa06a5fec4 # v0.17.1
         with:
           path: '.'
           threshold: 80
