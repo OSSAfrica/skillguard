@@ -31,7 +31,7 @@ git switch -c fix/describe-your-change upstream/main
 ```
 
 The module minimum is Go 1.25, as specified in [go.mod](go.mod). CI and releases use
-Go 1.26.10, including container builds. Use a supported, patched Go release locally.
+Go 1.26.12, including container builds. Use a supported, patched Go release locally.
 Python 3.10+ and a current supported Node.js release with `node --test` are needed
 for the integration contracts.
 CI runs on Ubuntu; some process-control and loopback-network fixtures require Unix and
