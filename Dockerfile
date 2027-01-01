@@ -1,5 +1,8 @@
 FROM cgr.dev/chainguard/go@sha256:6f5816885d51695ea2bc2713a1bee2d411071267c8f9d5375900974a4124cda2 AS builder
 
+# Use the patched compiler even when the pinned builder image contains an older Go.
+ENV GOTOOLCHAIN=go1.26.12
+
 ARG VERSION=dev
 
 WORKDIR /app
