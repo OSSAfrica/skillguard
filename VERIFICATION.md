@@ -82,7 +82,7 @@ Every release publishes an immutable version tag alongside `latest`. In CI, pin 
 the action's `version` input:
 
 ```yaml
-- uses: ossafrica/skillguard@v1
+- uses: ossafrica/skillguard@a610c433170bafeed544902fc3853caa06a5fec4 # v0.17.1
   with:
     path: './skills'
     version: 'v0.1.0'
