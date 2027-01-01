@@ -218,6 +218,10 @@ supported. The `--source` label is never fetched or used as a local path.
 Command extraction supports a bounded syntax subset. Inspect coverage gaps as well as
 findings. See [command extraction](docs/command-extraction.md).
 
+Content findings include original-file line and column positions, displayed as
+`file:line:column`. Missing-metadata warnings remain file-level. See
+[finding source locations](docs/finding-locations.md) for JSON fields and column conventions.
+
 ### Save a report
 
 ```sh
@@ -225,7 +229,9 @@ skillguard scan ./my-skills --output report.json
 skillguard scan ./my-skills --format markdown --output report.md
 ```
 
-Use `--format json` or `--format markdown` without `--output` for stdout.
+Use `--format json` or `--format markdown` without `--output` for stdout. JSON reports
+record the version that produced them in `skillguard_version`, since detectors change
+between releases.
 
 ### Verify references explicitly
 
@@ -237,6 +243,18 @@ skillguard scan ./docs/llms.txt --format json \
 Lookups require an explicit policy, including package-name disclosure allowlists. See
 [reference verification](docs/reference-verification.md) for private registry handling,
 network boundaries and uncertainty states.
+
+### Check known vulnerabilities explicitly
+
+```sh
+skillguard scan ./README.md --format json \
+  --check-vulnerabilities --vulnerability-policy /trusted/vulnerabilities.json
+```
+
+OSV lookups require explicit package-name disclosure policy and cover only supported
+extracted exact public npm/PyPI versions. A missing match does not establish safety.
+Ordinary scans and native MCP scanning remain offline. See
+[known-vulnerability checks](docs/vulnerability-checks.md) for limits and exit behavior.
 
 ### Assess a proposed action
 

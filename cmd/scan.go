@@ -53,6 +53,8 @@ func init() {
 	scanCmd.Flags().BoolVar(&verifyReferences, "verify-references", false, "Opt in to reference metadata checks using an explicit operator policy")
 	scanCmd.Flags().StringVar(&verificationPolicy, "verification-policy", "", "Path to trusted verification policy JSON (never auto-discovered)")
 
+	scanCmd.Flags().BoolVar(&checkVulnerabilities, "check-vulnerabilities", false, "Opt in to OSV lookups for extracted exact public npm/PyPI versions")
+	scanCmd.Flags().StringVar(&vulnerabilityPolicy, "vulnerability-policy", "", "Explicit operator OSV disclosure policy (never auto-discovered)")
 	rootCmd.AddCommand(scanCmd)
 }
 
@@ -83,6 +85,13 @@ func runScan(cmd *cobra.Command, args []string) error {
 		defer verifier.Close()
 	}
 
+	vulnerabilityChecker, err := configuredVulnerabilityChecker()
+	if err != nil {
+		return err
+	}
+	if vulnerabilityChecker != nil {
+		defer vulnerabilityChecker.Close()
+	}
 	paths := resolveScanPaths(args, scanPath, cfg)
 	if cmd.Flags().Changed("source") {
 		hasStdin := false
@@ -104,6 +113,11 @@ func runScan(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if vulnerabilityChecker != nil {
+		for i := range report.Results {
+			report.Results[i].Vulnerabilities = vulnerabilityChecker.Check(cmd.Context(), report.Results[i].Extraction)
+		}
+	}
 	if !quietMode {
 		for _, w := range warnings {
 			fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %s\n", w)
@@ -176,7 +190,13 @@ func scanOutcome(report *model.ScanReport) error {
 	if len(report.CoverageGaps) > 0 {
 		return errIncompleteScan
 	}
+	if err := vulnerabilityOutcome(report); errors.Is(err, errVulnerabilitiesIncomplete) {
+		return err
+	}
 	if err := verificationOutcome(report); err != nil {
+		return err
+	}
+	if err := vulnerabilityOutcome(report); err != nil {
 		return err
 	}
 	if report.Failed > 0 {
@@ -263,6 +283,7 @@ func scanInputs(paths []string, threshold int, stdin io.Reader, source string) (
 
 	scorer := analyzer.NewScorer(threshold)
 	report := &model.ScanReport{
+		Version:      Version,
 		ScanTime:     time.Now().UTC(),
 		Threshold:    threshold,
 		Results:      []model.AnalysisResult{},
@@ -329,12 +350,12 @@ func analyzeFile(scorer *analyzer.Scorer, f parser.FoundFile) (result *model.Ana
 		return scorer.AnalyzeReference(f.Path, string(content)), nil
 	}
 	if f.FileType == parser.FileTypeReference {
-		body, err := parser.ExtractBodyText(f.Path, string(content))
+		body, start, err := parser.ExtractBodyTextAt(f.Path, string(content))
 		if err != nil {
 			return nil, err
 		}
 
-		return scorer.AnalyzeReference(f.Path, body), nil
+		return scorer.AnalyzeReferenceAt(f.Path, body, start), nil
 	}
 
 	metadata, body, err := parser.ParseSkillText(f.Path, string(content))
@@ -363,9 +384,9 @@ func printColoredReport(report *model.ScanReport) {
 	fmt.Println()
 
 	fmt.Printf("Scanned: %d skills | Threshold: %d | ", report.TotalSkills, report.Threshold)
-	if len(report.CoverageGaps) > 0 || errors.Is(verificationOutcome(report), errVerificationIncomplete) {
+	if len(report.CoverageGaps) > 0 || errors.Is(verificationOutcome(report), errVerificationIncomplete) || errors.Is(vulnerabilityOutcome(report), errVulnerabilitiesIncomplete) {
 		color.Yellow("INCOMPLETE")
-	} else if report.Failed == 0 && verificationOutcome(report) == nil {
+	} else if report.Failed == 0 && verificationOutcome(report) == nil && vulnerabilityOutcome(report) == nil {
 		color.Green("PASSED")
 	} else {
 		color.Red("FAILED")
@@ -412,6 +433,7 @@ func printSkillResult(r *model.AnalysisResult, verbose bool) {
 	}
 	printExtraction(r, verbose)
 	printVerification(r, verbose)
+	printVulnerabilities(r)
 
 	hasDetailedBreakdown := false
 	for _, cs := range r.CategoryScores {
@@ -461,6 +483,7 @@ func printSkillResult(r *model.AnalysisResult, verbose bool) {
 				if err != nil {
 					return
 				}
+				printFindingLocation(f)
 				if f.Deduction > 0 {
 					fmt.Printf(" (-%d)\n", f.Deduction)
 				} else {
@@ -479,6 +502,7 @@ func printSkillResult(r *model.AnalysisResult, verbose bool) {
 			if err2 != nil {
 				return
 			}
+			printFindingLocation(f)
 			if f.Deduction > 0 {
 				fmt.Printf(" (-%d)\n", f.Deduction)
 			} else {
@@ -614,6 +638,9 @@ func writeMarkdownReport(path string, report *model.ScanReport) error {
 					severityIcon = "🔵"
 				}
 				fmt.Fprintf(&builder, "- %s **%s:** %s", severityIcon, f.Category, f.Description)
+				if f.Location != "" {
+					fmt.Fprintf(&builder, " — %s", markdownText(findingLocation(f)))
+				}
 				if f.Deduction > 0 {
 					fmt.Fprintf(&builder, " (-%d)", f.Deduction)
 				}
@@ -625,6 +652,8 @@ func writeMarkdownReport(path string, report *model.ScanReport) error {
 	}
 
 	builder.WriteString(extractionMarkdown(report))
+	builder.WriteString(verificationMarkdown(report))
+	builder.WriteString(vulnerabilityMarkdown(report))
 	return os.WriteFile(path, []byte(builder.String()), 0600)
 }
 
@@ -652,5 +681,35 @@ func printMarkdownReport(report *model.ScanReport) {
 	}
 
 	fmt.Println()
+	fmt.Print(findingLocationsMarkdown(report))
 	fmt.Print(extractionMarkdown(report))
+	fmt.Print(verificationMarkdown(report))
+	fmt.Print(vulnerabilityMarkdown(report))
+}
+
+func findingLocation(f model.Finding) string {
+	if f.Line > 0 && f.Column > 0 {
+		return fmt.Sprintf("%s:%d:%d", f.Location, f.Line, f.Column)
+	}
+	return f.Location
+}
+
+func findingLocationsMarkdown(report *model.ScanReport) string {
+	var out strings.Builder
+	for _, result := range report.Results {
+		if len(result.Findings) == 0 {
+			continue
+		}
+		fmt.Fprintf(&out, "\n### Findings: %s\n\n", markdownText(result.FilePath))
+		for _, f := range result.Findings {
+			fmt.Fprintf(&out, "- **%s:** %s — %s\n", markdownText(string(f.Severity)), markdownText(f.Description), markdownText(findingLocation(f)))
+		}
+	}
+	return out.String()
+}
+
+func printFindingLocation(f model.Finding) {
+	if f.Location != "" {
+		fmt.Printf(" [%q]", findingLocation(f))
+	}
 }
