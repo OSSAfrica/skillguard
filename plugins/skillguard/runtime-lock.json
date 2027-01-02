@@ -1,41 +1,41 @@
 {
   "schema_version": 1,
-  "version": "0.18.0",
+  "version": "0.18.5",
   "platforms": {
     "darwin_amd64": {
       "platform": "darwin_amd64",
-      "asset": "skillguard_0.18.0_darwin_amd64.tar.gz",
-      "sha256": "d9ff4c42aa13101bdea4f53d2073783d43ad7613c672c8eb84dbbdb6159a1634",
+      "asset": "skillguard_0.18.5_darwin_amd64.tar.gz",
+      "sha256": "7fe694c9ff2cfb6ce93d2331d282f62327c3202210fd1dfe979864c1c4651c96",
       "binary": "skillguard"
     },
     "darwin_arm64": {
       "platform": "darwin_arm64",
-      "asset": "skillguard_0.18.0_darwin_arm64.tar.gz",
-      "sha256": "02ee5630bc975edd2e74d7597981033b9cb4cd268090831eb7c1b24857826add",
+      "asset": "skillguard_0.18.5_darwin_arm64.tar.gz",
+      "sha256": "23cacd2da40274bd07aee57469140ad36af357975dc812a53eeb3cb26b476229",
       "binary": "skillguard"
     },
     "linux_amd64": {
       "platform": "linux_amd64",
-      "asset": "skillguard_0.18.0_linux_amd64.tar.gz",
-      "sha256": "3f51427573d8bdbf78f1245248869ef9eb822e37561a39ed23097cdb4b0c3815",
+      "asset": "skillguard_0.18.5_linux_amd64.tar.gz",
+      "sha256": "55e77f7894df0d9b6c18eea4e6637f74e4949d5f13ac5f166736baa7bf24441e",
       "binary": "skillguard"
     },
     "linux_arm64": {
       "platform": "linux_arm64",
-      "asset": "skillguard_0.18.0_linux_arm64.tar.gz",
-      "sha256": "459ca9086b84a96bcc3f7aae84801dbde32ba91d8f071ceb5d0b9083b4813992",
+      "asset": "skillguard_0.18.5_linux_arm64.tar.gz",
+      "sha256": "1ed0569f4521d51e8e8d1bbcabc4d5eeb9ae90a38a27d31037d0ae2cef8ab368",
       "binary": "skillguard"
     },
     "windows_amd64": {
       "platform": "windows_amd64",
-      "asset": "skillguard_0.18.0_windows_amd64.tar.gz",
-      "sha256": "90ad7c5fd70f77fdf4a74b23759a09ea487ee786cfef89139391846ebf57c397",
+      "asset": "skillguard_0.18.5_windows_amd64.tar.gz",
+      "sha256": "f68364184df59feedcb9c2d227825c39dbbe438e04ed04408b1a2652ab171952",
       "binary": "skillguard.exe"
     },
     "windows_arm64": {
       "platform": "windows_arm64",
-      "asset": "skillguard_0.18.0_windows_arm64.tar.gz",
-      "sha256": "59c999ba48dc4775b8c38ee29195b48512e18e9c9c1489addfe8ef52233df1ed",
+      "asset": "skillguard_0.18.5_windows_arm64.tar.gz",
+      "sha256": "2c84e32c06e7756d21d125c8e23e184df69a590eb4771b9b101b7e3337294394",
       "binary": "skillguard.exe"
     }
   }
