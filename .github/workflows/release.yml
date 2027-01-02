@@ -12,6 +12,8 @@ on:
       - 'plugins/skillguard/.codex-plugin/plugin.json'
       - '.claude-plugin/marketplace.json'
       - '.agents/plugins/marketplace.json'
+      # Markdown is not compiled into the binary; it ships with the next release.
+      - '**.md'
 
 concurrency:
   group: skillguard-release
