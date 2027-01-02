@@ -310,14 +310,15 @@ gh pr checks PR_NUMBER --repo OSSAfrica/skillguard --watch
 ## Releases and versioning
 
 The [release workflow](.github/workflows/release.yml) runs on pushes to `main`,
-including merged PRs. It calculates a version, creates a tag and publishes release
+including merged PRs, unless every changed file is Markdown or a plugin version file
+listed under `paths-ignore`. It calculates a version, creates a tag and publishes release
 artifacts; contributors do not maintain a separate `release` branch or manually create
 tags as part of an ordinary PR.
 
 The current version calculation reads commit **subjects** since the previous tag,
 limited to the latest 50. A subject containing `BREAKING` or `breaking change` selects a
 major bump; otherwise `feat:` / `feat(scope):` selects minor; otherwise it selects
-patch, including documentation and maintenance changes. A breaking-change footer or `!`
+patch, including maintenance changes. A breaking-change footer or `!`
 marker alone does not trigger the current script. Put `BREAKING` in the subject and
 explain migration steps in the PR for a breaking change.
 

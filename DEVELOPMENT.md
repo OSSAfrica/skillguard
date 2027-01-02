@@ -172,7 +172,8 @@ statements or using a debugger.
 
 ## Release process
 
-The [release workflow](.github/workflows/release.yml) runs on pushes to `main`. It
+The [release workflow](.github/workflows/release.yml) runs on pushes to `main`,
+except when every changed file is Markdown or a plugin version file it ignores. It
 calculates the next version from commit subjects, creates a tag and publishes artifacts.
 Ordinary contributions do not require manual tags, changes to a version constant or a
 separate release branch. See [Contributing](CONTRIBUTING.md#releases-and-versioning) for
